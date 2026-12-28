@@ -1,0 +1,29 @@
+[package]
+name = "winc-3d"
+version = "0.1.0"
+edition = "2021"
+description = "Preview local OBJ, STL and GLB models in Winc or a standalone window"
+license = "MIT"
+readme = "README.md"
+publish = false
+
+[dependencies]
+base64 = "0.22"
+bytemuck = { version = "1", features = ["derive"] }
+glam = "0.30"
+gltf = { version = "1.4", default-features = false, features = ["utils", "names"] }
+image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
+pollster = "0.4"
+rfd = "0.15"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+stl_io = "0.10"
+tao = "0.34.5"
+tobj = "4"
+wgpu = "26.0.1"
+
+[profile.release]
+strip = true
+lto = "thin"
+codegen-units = 1
+panic = "abort"

@@ -1,0 +1,67 @@
+{
+  "$schema": "https://winc.si/schema/plugin.schema.json",
+  "manifestVersion": 1,
+  "type": "code",
+  "id": "winc.model-preview",
+  "name": "Winc 3D",
+  "version": "0.1.0",
+  "winc": ">=0.4.0",
+  "description": "在编辑区标签页中旋转、平移和缩放本地 OBJ、STL 和 GLB 模型。",
+  "main": {
+    "command": "${plugin:dir}/bin/winc-3d.exe --winc"
+  },
+  "permissions": [
+    {
+      "kind": "process",
+      "command": "${plugin:dir}/bin/winc-3d.exe"
+    }
+  ],
+  "contributes": {
+    "pages": [
+      {
+        "id": "model",
+        "title": "Winc 3D",
+        "opens": ["*.obj", "*.stl", "*.glb"]
+      }
+    ],
+    "commands": [
+      {
+        "id": "preview",
+        "title": "在独立窗口预览 3D 模型",
+        "command": "${plugin:dir}/bin/winc-3d.exe",
+        "args": [
+          "${file:path}"
+        ],
+        "shell": false,
+        "in": "background",
+        "cwd": "${plugin:dir}",
+        "save": "none",
+        "when": {
+          "extensions": [
+            "obj",
+            "stl",
+            "glb"
+          ],
+          "remote": false
+        }
+      }
+    ],
+    "menus": [
+      {
+        "command": "winc.model-preview.preview",
+        "where": [
+          "file",
+          "tab"
+        ],
+        "when": {
+          "extensions": [
+            "obj",
+            "stl",
+            "glb"
+          ],
+          "remote": false
+        }
+      }
+    ]
+  }
+}

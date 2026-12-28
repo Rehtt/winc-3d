@@ -1,0 +1,7 @@
+/target/
+/dist/
+/plugin/bin/
+/plugin/LICENSE
+/plugin/LICENSE-THIRD-PARTY.txt
+
+!/examples/cube.obj
