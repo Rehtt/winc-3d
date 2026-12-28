@@ -72,7 +72,14 @@ pwsh -File scripts/package.ps1
 
 脚本将插件写入 `dist/winc-3d-<版本>-<系统>-<架构>.zip`。Windows 默认查找当前用户安装的 Winc。各平台都可以通过 `-Winc` 指定 Winc 可执行文件，使用 `winc plugin pack` 校验并打包。未找到 Winc 时，脚本直接生成 ZIP。
 
-[GitHub Actions 工作流](.github/workflows/build.yml) 在推送、拉取请求和手动触发时分别构建上述六个目标。复现某个任务时，在对应系统上给 `cargo build` 加 `--target <Rust 目标三元组>`，并给打包脚本传入相同的 `-Target`。例如，在搭载 Apple 芯片的 Mac 上运行以下命令。
+[GitHub Actions 工作流](.github/workflows/build.yml) 仅在推送 Git 标签时构建上述六个目标，支持任意标签名。以 `v0.1.0` 为例，在准备发布的提交上创建并推送标签。
+
+```sh
+git tag v0.1.0
+git push origin refs/tags/v0.1.0
+```
+
+在本地复现某个构建任务时，在对应系统上给 `cargo build` 加 `--target <Rust 目标三元组>`，并给打包脚本传入相同的 `-Target`。例如，在搭载 Apple 芯片的 Mac 上运行以下命令。
 
 ```sh
 cargo build --release --locked --target aarch64-apple-darwin

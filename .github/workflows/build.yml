@@ -2,14 +2,15 @@ name: Build Winc 3D
 
 on:
   push:
-  pull_request:
-  workflow_dispatch:
+    tags:
+      - '**'
 
 permissions:
   contents: read
 
 jobs:
   build:
+    if: github.event.deleted == false
     name: Build ${{ matrix.target }}
     strategy:
       fail-fast: false
