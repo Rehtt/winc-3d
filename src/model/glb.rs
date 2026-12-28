@@ -204,7 +204,8 @@ fn read_primitive(
         .collect();
     let mut indices = triangle_indices(mode, indices);
     if determinant < 0.0 {
-        for triangle in indices.chunks_exact_mut(3) {
+        let (triangles, _) = indices.as_chunks_mut::<3>();
+        for triangle in triangles {
             triangle.swap(1, 2);
         }
     }

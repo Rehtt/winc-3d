@@ -232,11 +232,11 @@ fn parse_obj(bytes: &[u8]) -> Result<Model, String> {
     for object in objects {
         let source = object.mesh;
         let normals = (source.normals.len() == source.positions.len()).then_some(source.normals);
-        let vertices = source
-            .positions
-            .chunks_exact(3)
+        let (positions, _) = source.positions.as_chunks::<3>();
+        let vertices = positions
+            .iter()
             .enumerate()
-            .map(|(index, position)| {
+            .map(|(index, &position)| {
                 let offset = index * 3;
                 let color = source
                     .vertex_color
@@ -245,7 +245,7 @@ fn parse_obj(bytes: &[u8]) -> Result<Model, String> {
                         [linear(rgb[0]), linear(rgb[1]), linear(rgb[2]), 1.0]
                     });
                 Vertex {
-                    position: [position[0], position[1], position[2]],
+                    position,
                     normal: normals.as_ref().map_or([0.0; 3], |normals| {
                         [normals[offset], normals[offset + 1], normals[offset + 2]]
                     }),
@@ -277,7 +277,8 @@ fn parse_stl(bytes: &[u8]) -> Result<Model, String> {
         .and_then(|count| count.try_into().ok())
         .map(u32::from_le_bytes);
     if binary_count.is_some_and(|count| 84 + u64::from(count) * 50 == bytes.len() as u64) {
-        for face in bytes[84..].chunks_exact(50) {
+        let (faces, _) = bytes[84..].as_chunks::<50>();
+        for face in faces {
             let vector = |offset: usize| {
                 std::array::from_fn(|axis| {
                     let start = offset + axis * 4;

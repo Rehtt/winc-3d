@@ -175,8 +175,9 @@ fn gpu_preview_renders_obj_stl_and_textured_glb() {
         let uploaded = renderer.upload(&model).unwrap();
         let pixels = renderer.render(&uploaded, &camera, width, height).unwrap();
         assert_eq!(pixels.len(), (width * height * 4) as usize);
-        let foreground = pixels
-            .chunks_exact(4)
+        let (rgba, _) = pixels.as_chunks::<4>();
+        let foreground = rgba
+            .iter()
             .filter(|pixel| {
                 pixel[3] == 255 && pixel[2] > 100 && pixel[2].saturating_sub(pixel[0]) >= min_blue
             })
