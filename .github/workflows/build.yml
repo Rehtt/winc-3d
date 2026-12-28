@@ -9,8 +9,28 @@ permissions:
   contents: read
 
 jobs:
-  build:
+  tag:
+    name: Check release tag
     if: github.event.deleted == false
+    runs-on: ubuntu-24.04
+    outputs:
+      oid: ${{ steps.check.outputs.oid }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - id: check
+        shell: bash
+        run: |
+          subject=$(git tag --list --format='%(contents:subject)' "$GITHUB_REF_NAME")
+          if [[ $(git cat-file -t "$GITHUB_REF") != tag || ! "$subject" =~ [^[:space:]] ]]; then
+            echo '::error::请使用 git tag -a 创建附注标签，并在附注中描述本版本的变动。'
+            exit 1
+          fi
+          echo "oid=$(git rev-parse "$GITHUB_REF")" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: tag
     name: Build ${{ matrix.target }}
     strategy:
       fail-fast: false
@@ -52,3 +72,40 @@ jobs:
           path: dist/*.zip
           archive: false
           if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    needs: [tag, build]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: winc-3d-*.zip
+          path: dist
+          merge-multiple: true
+          skip-decompress: true
+      - name: Publish all six packages with the tag annotation
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_OID: ${{ needs.tag.outputs.oid }}
+        run: |
+          if [[ $(git rev-parse "$GITHUB_REF") != "$TAG_OID" ]]; then
+            echo '::error::构建期间标签发生了变化，请重新运行工作流。'
+            exit 1
+          fi
+          version=$(jq -er '.version' plugin/plugin.json)
+          packages=(dist/winc-3d-"$version"-{windows,linux,macos}-{x64,arm64}.zip)
+          for package in "${packages[@]}"; do
+            if [[ ! -s "$package" ]]; then
+              echo "::error::缺少安装包 $package"
+              exit 1
+            fi
+          done
+          gh release create "$GITHUB_REF_NAME" --verify-tag --notes-from-tag \
+            --title "Winc 3D $GITHUB_REF_NAME" "${packages[@]}"

@@ -15,3 +15,19 @@
 1. 执行 `cargo fmt --check`、`cargo clippy --locked --release --all-targets -- -D warnings`、`cargo test --locked --release`、`cargo build --release --locked`。有 GPU 的机器上给测试命令追加 `-- --include-ignored`，检查真实离屏渲染。
 2. 用 `cargo run --release --locked -- examples/cube.obj` 验证独立预览。检查旋转、平移、缩放、复位、调整窗口、模型切换、关闭重开、中文空格路径和无效路径。
 3. Windows 下运行 `pwsh -File scripts/package.ps1`。涉及插件入口时用本机 Winc 校验清单，验证文件页、切换标签、取消、关闭、调整大小和独立预览菜单。协议模拟与实际宿主安装验收分开记录。
+
+## 发布规则
+
+- 发布前完成上述验证，确认 `Cargo.toml`、`Cargo.lock` 和 `plugin/plugin.json` 中的项目版本一致。在对应提交上创建附注标签（`git tag -a`），建议命名为 `v<版本号>`。
+- **创建标签时必须填写附注，说明这个版本具体变动了什么。** 用中文写明相对上一版的新增功能、修复和兼容性变化，按实际内容取舍。首版写明主要功能。仅写版本号或“更新版本”无法说明变动。
+- 附注全文将用作 GitHub Release 正文。面向用户撰写，可用 Markdown 分段或列出变更。多行说明可用 `git tag -a v0.1.0 --cleanup=whitespace -F notes.md` 从 UTF-8 文件读取并保留 Markdown 标题。
+
+以首次发布为例，按实际版本和变更替换命令中的内容。
+
+```sh
+git tag -a v0.1.0 -m "首次发布，支持在 Winc 标签页和独立窗口中预览 OBJ、STL 和 GLB 模型。" -m "提供 Windows、Linux 和 macOS 的 x64 与 ARM64 安装包。"
+git tag --list --format='%(contents)' v0.1.0
+git push origin refs/tags/v0.1.0
+```
+
+推送标签会触发 [发布工作流](.github/workflows/build.yml)。轻量标签和空附注会在构建前被拒绝。六个目标全部构建成功后，工作流自动发布 GitHub Release 并附上六个 ZIP。发布后核对正文和安装包。
