@@ -50,6 +50,39 @@ pub fn error(id: impl serde::Serialize, code: i32, message: &str) -> io::Result<
     send(json!({"jsonrpc":"2.0", "id":id, "error":{"code":code, "message":message}}))
 }
 
+pub fn read_remote(id: u64, tab: u64, remote: &Value) -> io::Result<()> {
+    send(
+        json!({"jsonrpc":"2.0", "id":id, "method":"winc/readFile", "params":{
+            "tab":tab, "remote":remote, "staged":true
+        }}),
+    )
+}
+
+pub fn cancel_read(id: u64) -> io::Result<()> {
+    send(json!({"jsonrpc":"2.0", "method":"$/cancelRequest", "params":{"id":id}}))
+}
+
+#[derive(Deserialize)]
+pub struct Snapshot {
+    pub path: PathBuf,
+    pub bytes: u64,
+}
+
+impl Snapshot {
+    pub fn from_reply(reply: &Value) -> Result<Self, String> {
+        if let Some(error) = reply.get("error") {
+            let reason = error["message"].as_str().unwrap_or("Winc 未能读取文件");
+            return Err(format!("读取远程模型失败：{reason}"));
+        }
+        let content = &reply["result"]["content"];
+        let snapshot = Self::deserialize(content).map_err(|_| "Winc 未提供有效的远程模型快照")?;
+        if !content["remote"].is_null() || !snapshot.path.is_absolute() {
+            return Err("Winc 返回的模型快照路径无效".into());
+        }
+        Ok(snapshot)
+    }
+}
+
 #[derive(Deserialize)]
 pub struct Frame {
     pub width: usize,

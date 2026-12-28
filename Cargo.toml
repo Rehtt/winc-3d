@@ -1,8 +1,8 @@
 [package]
 name = "winc-3d"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2021"
-description = "Preview local OBJ, STL and GLB models in Winc or a standalone window"
+description = "Preview OBJ, STL and GLB models in local and SSH workspaces in Winc"
 license = "MIT"
 readme = "README.md"
 publish = false

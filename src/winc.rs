@@ -5,7 +5,7 @@ use crate::{
     model,
     renderer::{GpuModel, Renderer},
 };
-use protocol::{error, render, Frame, View};
+use protocol::{error, render, Frame, Snapshot, View};
 use serde_json::{json, Value};
 use std::{
     collections::HashMap,
@@ -21,12 +21,23 @@ use std::{
 #[derive(Default)]
 struct Page {
     path: Arc<PathBuf>,
+    read_id: Option<u64>,
     model: Option<Arc<GpuModel>>,
     view: View,
     pending: Option<(u64, Arc<Frame>)>,
 }
 
 impl Page {
+    fn load(&self, tab: u64, snapshot: Option<Snapshot>, loads: &Sender<Load>) -> io::Result<()> {
+        loads
+            .send(Load {
+                tab,
+                path: Arc::downgrade(&self.path),
+                snapshot,
+            })
+            .map_err(|_| io::Error::other("模型加载线程已退出"))
+    }
+
     fn request(&mut self, tab: u64, id: u64, params: Value, jobs: &Sender<Job>) -> io::Result<()> {
         let Some(model) = self.model.as_ref() else {
             return error(id, -32603, "模型尚未加载");
@@ -132,14 +143,23 @@ fn gpu_worker(messages: Sender<Message>) -> Sender<Job> {
 struct Load {
     tab: u64,
     path: Weak<PathBuf>,
+    snapshot: Option<Snapshot>,
 }
 
 fn loader(jobs: Sender<Job>, messages: Sender<Message>) -> Sender<Load> {
     let (requests, queue) = mpsc::channel::<Load>();
     thread::spawn(move || {
-        for Load { tab, path } in queue {
+        for request in queue {
+            let Load {
+                tab,
+                path,
+                snapshot,
+            } = request;
             let Some(file) = path.upgrade() else { continue };
-            let result = model::load(&file);
+            let result = match snapshot {
+                Some(snapshot) => model::load_from(&file, &snapshot.path, Some(snapshot.bytes)),
+                None => model::load(&file),
+            };
             drop(file);
             match result {
                 Ok(model) => {
@@ -163,6 +183,7 @@ fn loader(jobs: Sender<Job>, messages: Sender<Message>) -> Sender<Load> {
 
 struct Plugin {
     pages: HashMap<u64, Page>,
+    next_read_id: u64,
     loads: Sender<Load>,
     jobs: Sender<Job>,
 }
@@ -170,6 +191,9 @@ struct Plugin {
 impl Plugin {
     fn close(&mut self, tab: u64) -> io::Result<()> {
         if let Some(mut page) = self.pages.remove(&tab) {
+            if let Some(id) = page.read_id {
+                protocol::cancel_read(id)?;
+            }
             page.cancel()?;
         }
         Ok(())
@@ -177,35 +201,55 @@ impl Plugin {
 
     fn open(&mut self, tab: u64, params: &Value) -> io::Result<()> {
         self.close(tab)?;
-        let Some(path) = params["path"]
-            .as_str()
-            .filter(|_| params["remote"].is_null())
-        else {
-            return render(
-                tab,
-                json!({"type":"text","text":"仅支持本地模型，请先下载文件。"}),
-            );
+        let remote = &params["remote"];
+        let path = if remote.is_null() {
+            params["path"].as_str()
+        } else {
+            remote["path"].as_str()
         };
-        let page = Page {
+        let Some(path) = path.filter(|path| !path.is_empty()) else {
+            return render(tab, json!({"type":"text","text":"缺少模型文件路径"}));
+        };
+        let mut page = Page {
             path: Arc::new(path.into()),
             ..Page::default()
         };
-        self.loads
-            .send(Load {
-                tab,
-                path: Arc::downgrade(&page.path),
-            })
-            .map_err(|_| io::Error::other("模型加载线程已退出"))?;
+        if remote.is_null() {
+            page.load(tab, None, &self.loads)?;
+        } else {
+            self.next_read_id += 1;
+            page.read_id = Some(self.next_read_id);
+            protocol::read_remote(self.next_read_id, tab, remote)?;
+        }
         self.pages.insert(tab, page);
         render(tab, json!({"type":"text","text":"正在加载 3D 模型…"}))
+    }
+
+    fn read_reply(&mut self, id: u64, reply: &Value) -> io::Result<()> {
+        // 同一标签重开后只接受新请求的快照。
+        let Some((&tab, page)) = self
+            .pages
+            .iter_mut()
+            .find(|(_, page)| page.read_id == Some(id))
+        else {
+            return Ok(());
+        };
+        page.read_id = None;
+        match Snapshot::from_reply(reply) {
+            Ok(snapshot) => page.load(tab, Some(snapshot), &self.loads),
+            Err(reason) => render(tab, json!({"type":"text", "text":reason})),
+        }
     }
 
     fn host(&mut self, mut input: Value) -> io::Result<()> {
         let params = input["params"].take();
         let Some(method) = input["method"].as_str() else {
+            if let Some(id) = input["id"].as_u64() {
+                return self.read_reply(id, &input);
+            }
             return Ok(());
         };
-        // 只有画布帧使用请求/响应。未知请求可能没有页面参数，须先应答。
+        // 宿主发来的请求只有画布帧。未知请求可能没有页面参数，须先应答。
         if let Some(id) = input.get("id") {
             if method != "winc/canvasFrame" {
                 return error(id, -32601, "未知请求方法");
@@ -295,6 +339,7 @@ pub fn run() -> io::Result<()> {
     let jobs = gpu_worker(sender.clone());
     let mut plugin = Plugin {
         pages: HashMap::new(),
+        next_read_id: 0,
         loads: loader(jobs.clone(), sender.clone()),
         jobs,
     };
@@ -316,4 +361,42 @@ pub fn run() -> io::Result<()> {
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn remote_reply_only_loads_the_current_request_once() {
+        let (loads, queue) = mpsc::channel();
+        let page = Page {
+            path: Arc::new("/模型/dragon idle.glb".into()),
+            read_id: Some(2),
+            ..Page::default()
+        };
+        let mut plugin = Plugin {
+            pages: HashMap::from([(7, page)]),
+            next_read_id: 2,
+            loads,
+            jobs: mpsc::channel().0,
+        };
+        let snapshot = std::env::temp_dir().join("winc-view-test");
+        let reply = |id| {
+            json!({"id":id, "result":{"content":{
+                "path":snapshot, "remote":null, "bytes":123, "token":9
+            }}})
+        };
+        plugin.host(reply(1)).unwrap();
+        assert!(queue.try_recv().is_err());
+        plugin.host(reply(2)).unwrap();
+        let load = queue.try_recv().unwrap();
+        assert_eq!(load.tab, 7);
+        assert_eq!(load.path.upgrade().unwrap(), plugin.pages[&7].path);
+        let content = load.snapshot.unwrap();
+        assert_eq!(content.path, snapshot);
+        assert_eq!(content.bytes, 123);
+        plugin.host(reply(2)).unwrap();
+        assert!(queue.try_recv().is_err());
+    }
 }

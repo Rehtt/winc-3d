@@ -31,14 +31,22 @@ pub struct Model {
 }
 
 pub fn load(path: &Path) -> Result<Model, String> {
-    let extension = path.extension().and_then(|extension| extension.to_str());
+    load_from(path, path, None)
+}
+
+// Winc 的临时快照没有原文件的扩展名，格式由标签页中的文件名决定。
+pub fn load_from(name: &Path, source: &Path, expected_bytes: Option<u64>) -> Result<Model, String> {
+    let extension = name.extension().and_then(|extension| extension.to_str());
     let parse = match extension.map(str::to_ascii_lowercase).as_deref() {
         Some("obj") => parse_obj,
         Some("stl") => parse_stl,
         Some("glb") => glb::parse,
         _ => return Err("请选择 OBJ、STL 或 GLB 文件".into()),
     };
-    let bytes = fs::read(path).map_err(|error| format!("无法读取模型（{error}）"))?;
+    let bytes = fs::read(source).map_err(|error| format!("无法读取模型（{error}）"))?;
+    if expected_bytes.is_some_and(|size| size != bytes.len() as u64) {
+        return Err("远程模型快照大小不符，请重新打开文件".into());
+    }
     normalize(parse(&bytes)?)
 }
 
