@@ -8,6 +8,18 @@ fi
 
 registry=DEEIX-AI/winc-registry
 plugin=plugins/winc-3d
+
+# wp --json 失败时也把错误写到标准输出，命令替换会吞掉这段诊断。
+publish_registration() {
+  local result status
+  result=$(wp publish "$plugin" --yes --json "$@") || {
+    status=$?
+    jq -er '.error // empty' <<< "$result" >&2 || printf '%s\n' "$result" >&2
+    return "$status"
+  }
+  printf '%s\n' "$result"
+}
+
 id=$(jq -er '.id' "$plugin/plugin.json")
 version=$(jq -er '.version' "$plugin/plugin.json")
 login=$(gh api user --jq .login)
@@ -28,7 +40,7 @@ if [[ -n "$url" ]]; then
   fi
 elif git ls-remote --exit-code "https://github.com/$login/winc-registry.git" "refs/heads/$branch" >/dev/null 2>&1; then
   # wp 可能已经写入 fork，但在创建 PR 前中断。仅续用与本次登记完全一致的分支。
-  proposal=$(wp publish "$plugin" --yes --dry-run --json)
+  proposal=$(publish_registration --dry-run)
   existing=$(gh api -H 'Accept: application/vnd.github.raw+json' \
     "repos/$login/winc-registry/contents/plugins/$id.toml?ref=$branch")
   if [[ "$existing" != "$(jq -er .registration <<< "$proposal")" ]]; then
@@ -38,7 +50,7 @@ elif git ls-remote --exit-code "https://github.com/$login/winc-registry.git" "re
   url=$(gh pr create --repo "$registry" --base main --head "$head" \
     --title "$(jq -er .title <<< "$proposal")" --body "$(jq -er .body <<< "$proposal")")
 else
-  proposal=$(wp publish "$plugin" --yes --json)
+  proposal=$(publish_registration)
   url=$(jq -er .pullRequest <<< "$proposal")
 fi
 

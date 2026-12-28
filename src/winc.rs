@@ -92,15 +92,17 @@ enum Job {
 fn gpu_worker(messages: Sender<Message>) -> Sender<Job> {
     let (jobs, queue) = mpsc::channel();
     thread::spawn(move || {
-        let instance = wgpu::Instance::default();
-        let mut renderer = Renderer::new(&instance, None);
+        // 没有有效模型时无需启动 GPU 驱动，首次上传后各标签共用渲染器。
+        let mut renderer = None;
         for job in queue {
+            if matches!(&job, Job::Upload { path, .. } if path.strong_count() == 0) {
+                continue;
+            }
+            let renderer =
+                renderer.get_or_insert_with(|| Renderer::new(&wgpu::Instance::default(), None));
             let device = renderer.as_mut().map_err(|reason| reason.clone());
             let message = match job {
                 Job::Upload { tab, path, model } => {
-                    if path.strong_count() == 0 {
-                        continue;
-                    }
                     let uploaded = device.and_then(|gpu| gpu.upload(&model));
                     Message::Loaded(tab, path, uploaded)
                 }

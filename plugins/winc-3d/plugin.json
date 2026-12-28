@@ -6,9 +6,7 @@
   "name": "Winc 3D",
   "version": "0.1.1",
   "license": "MIT",
-  "categories": [
-    "viewers"
-  ],
+  "categories": ["viewers"],
   "winc": ">=0.4.0",
   "description": "在编辑区标签页中旋转、平移和缩放本地 OBJ、STL 和 GLB 模型。",
   "main": {
@@ -16,38 +14,6 @@
       "windows": "${plugin:dir}/.winc-bin/bin/winc-3d.exe --winc",
       "linux": "${plugin:dir}/.winc-bin/bin/winc-3d --winc",
       "macos": "${plugin:dir}/.winc-bin/bin/winc-3d --winc"
-    },
-    "binaries": {
-      "windows-x64": {
-        "url": "https://github.com/Rehtt/winc-3d/releases/download/v0.1.1/winc-3d-0.1.1-windows-x64.zip",
-        "sha256": "c33ce2a43657d63333c5a5b8cfe0015d785bc47b9a675dfc3f80e91ec3319c56",
-        "size": 2661185
-      },
-      "windows-arm64": {
-        "url": "https://github.com/Rehtt/winc-3d/releases/download/v0.1.1/winc-3d-0.1.1-windows-arm64.zip",
-        "sha256": "8419585549783db8226916e337e836ef69928c7492b47b06a441dfaed6997483",
-        "size": 2515869
-      },
-      "linux-x64": {
-        "url": "https://github.com/Rehtt/winc-3d/releases/download/v0.1.1/winc-3d-0.1.1-linux-x64.zip",
-        "sha256": "e29f54942a1154bb3a1fda510b47ef74b2316e9afcc2a46a986bdb59a217ce97",
-        "size": 3525316
-      },
-      "linux-arm64": {
-        "url": "https://github.com/Rehtt/winc-3d/releases/download/v0.1.1/winc-3d-0.1.1-linux-arm64.zip",
-        "sha256": "9e2aa3d90868b12f3e7c8bc26bd40d50bace3e4208c6b5bca3138b1aaf83f3e0",
-        "size": 3369792
-      },
-      "macos-x64": {
-        "url": "https://github.com/Rehtt/winc-3d/releases/download/v0.1.1/winc-3d-0.1.1-macos-x64.zip",
-        "sha256": "a5ac8c2bb32b80b842739d11253136eb79c4da74ed992af147ff29138e8988e9",
-        "size": 2326186
-      },
-      "macos-arm64": {
-        "url": "https://github.com/Rehtt/winc-3d/releases/download/v0.1.1/winc-3d-0.1.1-macos-arm64.zip",
-        "sha256": "59ddd2388d64b81ab54b4c809532718e477c8f02c67cb0577d487bb224aa9bc3",
-        "size": 2156395
-      }
     }
   },
   "permissions": [
@@ -65,11 +31,7 @@
       {
         "id": "model",
         "title": "Winc 3D",
-        "opens": [
-          "*.obj",
-          "*.stl",
-          "*.glb"
-        ]
+        "opens": ["*.obj", "*.stl", "*.glb"]
       }
     ],
     "commands": [
