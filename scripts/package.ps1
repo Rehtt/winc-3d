@@ -2,7 +2,8 @@
 param(
     [string]$Winc,
     [ValidatePattern('^(x86_64|aarch64)-(pc-windows-msvc|unknown-linux-gnu|apple-darwin)$')]
-    [string]$Target
+    [string]$Target,
+    [switch]$WpBuild
 )
 
 $ErrorActionPreference = 'Stop'
@@ -44,6 +45,14 @@ try {
         default { throw "Unsupported platform: $Target" }
     }
     $program = if ($platform -eq 'windows') { 'winc-3d.exe' } else { 'winc-3d' }
+    $plugin = 'plugins/winc-3d'
+    if ($WpBuild) {
+        cargo build --release --locked
+        if ($LASTEXITCODE -ne 0) { throw 'Cargo build failed' }
+        New-Item -ItemType Directory -Force -Path "$plugin/.winc-bin/bin" | Out-Null
+        Copy-Item -LiteralPath "$release/$program" -Destination "$plugin/.winc-bin/bin/$program" -Force
+        return
+    }
     $binary = Get-Item -LiteralPath "$release/$program"
     if ($platform -eq 'windows') {
         # 本机构建目录可能来自另一台机器，以 PE 文件头为准。
@@ -72,23 +81,19 @@ try {
     $metadata = cargo metadata --locked --format-version 1 --filter-platform $Target | ConvertFrom-Json -AsHashtable
     if ($LASTEXITCODE -ne 0) { throw 'Failed to read Cargo metadata' }
     $project = $metadata.packages | Where-Object id -EQ $metadata.resolve.root
-    $template = Get-Content -Raw -Encoding UTF8 plugin/plugin.json
-    $manifest = $template | ConvertFrom-Json
+    $manifest = Get-Content -Raw -Encoding UTF8 "$plugin/plugin.json" | ConvertFrom-Json -AsHashtable
     if ($project.version -cne $manifest.version) { throw 'Cargo and plugin versions must match' }
 
-    # Windows 可直接在源码目录调试。其他平台使用单独目录，避免改写清单。
-    $folder = if ($platform -eq 'windows' -and !$PSBoundParameters.ContainsKey('Target')) {
-        'plugin'
-    } else {
-        "target/$Target/plugin"
-    }
+    # 市场将 ZIP 解压到 .winc-bin/。手动安装从 ZIP 根目录启动，避免再次下载。
+    $folder = "target/$Target/plugin"
     New-Item -ItemType Directory -Force -Path "$folder/bin", dist | Out-Null
-    if ($folder -ne 'plugin') {
-        $template.Replace('bin/winc-3d.exe', "bin/$program") |
-            Set-Content -Encoding utf8 -LiteralPath "$folder/plugin.json"
-    }
+    $command = '${plugin:dir}/bin/' + $program
+    $manifest.main = @{ command = "$command --winc" }
+    $manifest.permissions = @(@{ kind = 'process'; command = $command })
+    $manifest.contributes.commands[0].command = $command
+    $manifest | ConvertTo-Json -Depth 16 | Set-Content -Encoding utf8 -LiteralPath "$folder/plugin.json"
     Copy-Item -LiteralPath $binary.FullName -Destination "$folder/bin/$program" -Force
-    Copy-Item -LiteralPath LICENSE -Destination "$folder/LICENSE" -Force
+    Copy-Item -LiteralPath "$plugin/LICENSE" -Destination "$folder/LICENSE" -Force
     $dependencies = $metadata.packages | Where-Object id -NE $project.id | Sort-Object name, version
     Get-ThirdPartyNotices $dependencies | Set-Content -Encoding utf8 -LiteralPath "$folder/LICENSE-THIRD-PARTY.txt"
 

@@ -1,5 +1,6 @@
 /target/
 /dist/
+/plugins/winc-3d/.winc-bin/
 /plugin/bin/
 /plugin/LICENSE
 /plugin/LICENSE-THIRD-PARTY.txt

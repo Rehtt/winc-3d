@@ -2,18 +2,28 @@
   "$schema": "https://winc.si/schema/plugin.schema.json",
   "manifestVersion": 1,
   "type": "code",
-  "id": "winc.model-preview",
+  "id": "rehtt.winc-3d",
   "name": "Winc 3D",
-  "version": "0.1.0",
+  "version": "0.1.1",
+  "license": "MIT",
+  "categories": ["viewers"],
   "winc": ">=0.4.0",
   "description": "在编辑区标签页中旋转、平移和缩放本地 OBJ、STL 和 GLB 模型。",
   "main": {
-    "command": "${plugin:dir}/bin/winc-3d.exe --winc"
+    "command": {
+      "windows": "${plugin:dir}/.winc-bin/bin/winc-3d.exe --winc",
+      "linux": "${plugin:dir}/.winc-bin/bin/winc-3d --winc",
+      "macos": "${plugin:dir}/.winc-bin/bin/winc-3d --winc"
+    }
   },
   "permissions": [
     {
       "kind": "process",
-      "command": "${plugin:dir}/bin/winc-3d.exe"
+      "command": "${plugin:dir}/.winc-bin/bin/winc-3d.exe"
+    },
+    {
+      "kind": "process",
+      "command": "${plugin:dir}/.winc-bin/bin/winc-3d"
     }
   ],
   "contributes": {
@@ -28,7 +38,11 @@
       {
         "id": "preview",
         "title": "在独立窗口预览 3D 模型",
-        "command": "${plugin:dir}/bin/winc-3d.exe",
+        "command": {
+          "windows": "${plugin:dir}/.winc-bin/bin/winc-3d.exe",
+          "linux": "${plugin:dir}/.winc-bin/bin/winc-3d",
+          "macos": "${plugin:dir}/.winc-bin/bin/winc-3d"
+        },
         "args": [
           "${file:path}"
         ],
@@ -48,7 +62,7 @@
     ],
     "menus": [
       {
-        "command": "winc.model-preview.preview",
+        "command": "rehtt.winc-3d.preview",
         "where": [
           "file",
           "tab"

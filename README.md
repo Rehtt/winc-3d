@@ -8,6 +8,8 @@
 2. 从 [GitHub Releases](https://github.com/Rehtt/winc-3d/releases/latest) 下载与系统和处理器匹配的 ZIP。Apple 芯片的 Mac 选 `macos-arm64`，Intel Mac 选 `macos-x64`。
 3. 在 Winc 的 **设置 → 插件 → 添加插件** 中选择 ZIP，启用 Winc 3D 并允许启动预览程序。
 
+从 0.1.0 升级时，请先卸载旧版再安装。新版插件 ID 为 `rehtt.winc-3d`。
+
 需要支持 wgpu 的显卡和驱动。Linux 需要 GTK 3，发布包使用 Ubuntu 24.04 构建。
 
 ## 使用

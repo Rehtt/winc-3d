@@ -46,7 +46,7 @@ pub fn render(tab: u64, node: Value) -> io::Result<()> {
     )
 }
 
-pub fn error(id: u64, code: i32, message: &str) -> io::Result<()> {
+pub fn error(id: impl serde::Serialize, code: i32, message: &str) -> io::Result<()> {
     send(json!({"jsonrpc":"2.0", "id":id, "error":{"code":code, "message":message}}))
 }
 

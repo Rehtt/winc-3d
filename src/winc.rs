@@ -200,7 +200,15 @@ impl Plugin {
 
     fn host(&mut self, mut input: Value) -> io::Result<()> {
         let params = input["params"].take();
-        let method = input["method"].as_str().unwrap_or_default();
+        let Some(method) = input["method"].as_str() else {
+            return Ok(());
+        };
+        // 只有画布帧使用请求/响应。未知请求可能没有页面参数，须先应答。
+        if let Some(id) = input.get("id") {
+            if method != "winc/canvasFrame" {
+                return error(id, -32601, "未知请求方法");
+            }
+        }
         if method == "$/cancelRequest" {
             for page in self.pages.values_mut() {
                 if page

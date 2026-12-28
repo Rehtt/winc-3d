@@ -1,0 +1,2 @@
+[plugins.winc-3d]
+build = "pwsh -NoProfile -File ../../scripts/package.ps1 -WpBuild"
