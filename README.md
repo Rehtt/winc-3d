@@ -10,7 +10,7 @@
 
 从 0.1.0 升级时，请先卸载旧版再安装。新版插件 ID 为 `rehtt.winc-3d`。
 
-需要支持 wgpu 的显卡和驱动。Linux 需要 GTK 3，发布包使用 Ubuntu 24.04 构建。
+需要支持 wgpu 的显卡和驱动。Windows 版静态链接 Visual C++ 运行库。Linux 需要 GTK 3，发布包使用 Ubuntu 22.04 构建。
 
 ## 使用
 

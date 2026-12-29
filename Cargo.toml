@@ -1,6 +1,6 @@
 [package]
 name = "winc-3d"
-version = "0.1.2"
+version = "0.1.3"
 edition = "2021"
 description = "Preview OBJ, STL and GLB models in local and SSH workspaces in Winc"
 license = "MIT"

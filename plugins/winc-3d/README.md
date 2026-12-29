@@ -4,6 +4,6 @@
 
 左键拖动旋转，右键或中键拖动平移，滚轮缩放，双击左键复位。GLB 支持内嵌 PNG、JPEG 贴图。
 
-支持 Windows、Linux 和 macOS 的 x64 与 ARM64 设备，需要支持 wgpu 的显卡和驱动。Linux 需要 GTK 3，安装包使用 Ubuntu 24.04 构建。
+支持 Windows、Linux 和 macOS 的 x64 与 ARM64 设备，需要支持 wgpu 的显卡和驱动。Windows 版静态链接 Visual C++ 运行库。Linux 需要 GTK 3，安装包使用 Ubuntu 22.04 构建。
 
 插件仅读取所选模型和内嵌资源，在本机渲染。预览远程模型时，Winc 通过当前 SSH 连接生成本地临时快照。标签页预览将当前帧写入 Winc 提供的临时文件。插件不修改模型，不持久保存预览数据，也不向外部服务发送数据。

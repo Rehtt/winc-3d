@@ -23,6 +23,15 @@ const OPEN_SHORTCUT: &str = if cfg!(target_os = "macos") {
     "Ctrl+O"
 };
 
+// Linux 文件选择器将扩展名转成区分大小写的 glob，与 Winc 的 opens 保持一致。
+#[cfg(target_os = "linux")]
+const MODEL_EXTENSIONS: &[&str] = &[
+    "obj", "obJ", "oBj", "oBJ", "Obj", "ObJ", "OBj", "OBJ", "stl", "stL", "sTl", "sTL", "Stl",
+    "StL", "STl", "STL", "glb", "glB", "gLb", "gLB", "Glb", "GlB", "GLb", "GLB",
+];
+#[cfg(not(target_os = "linux"))]
+const MODEL_EXTENSIONS: &[&str] = &["obj", "stl", "glb"];
+
 struct LoadedModel {
     request: u64,
     path: PathBuf,
@@ -71,7 +80,7 @@ impl Preview {
         let path = rfd::FileDialog::new()
             .set_parent(self.window.as_ref())
             .set_title("打开 3D 模型")
-            .add_filter("3D 模型", &["obj", "stl", "glb"])
+            .add_filter("3D 模型", MODEL_EXTENSIONS)
             .pick_file();
         if let Some(path) = path {
             self.open(path);
@@ -323,4 +332,29 @@ pub fn run(path: Option<PathBuf>) -> Result<(), String> {
         },
         _ => {}
     });
+}
+
+#[test]
+fn model_filters_cover_all_extension_cases() {
+    let manifest: serde_json::Value =
+        serde_json::from_str(include_str!("../plugins/winc-3d/plugin.json")).unwrap();
+    let opens = manifest["contributes"]["pages"][0]["opens"]
+        .as_array()
+        .unwrap();
+    for ext in ["obj", "stl", "glb"] {
+        for mask in 0..8 {
+            let mut variant = ext.to_string();
+            for i in 0..3 {
+                if mask & (1 << i) != 0 {
+                    variant[i..=i].make_ascii_uppercase();
+                }
+            }
+            assert!(
+                opens.contains(&serde_json::json!(format!("*.{variant}"))),
+                "{variant}"
+            );
+            #[cfg(target_os = "linux")]
+            assert!(MODEL_EXTENSIONS.contains(&variant.as_str()), "{variant}");
+        }
+    }
 }
