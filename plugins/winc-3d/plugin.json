@@ -16,6 +16,38 @@
       "windows": "${plugin:dir}/.winc-bin/bin/winc-3d.exe --winc",
       "linux": "${plugin:dir}/.winc-bin/bin/winc-3d --winc",
       "macos": "${plugin:dir}/.winc-bin/bin/winc-3d --winc"
+    },
+    "binaries": {
+      "windows-x64": {
+        "url": "https://github.com/Rehtt/winc-3d/releases/download/v0.1.3/winc-3d-0.1.3-windows-x64.zip",
+        "sha256": "3d6096fa8f3296c5d3cbf7ff172317f6eef028cf3bc126361b341b90b8245fb4",
+        "size": 2769556
+      },
+      "windows-arm64": {
+        "url": "https://github.com/Rehtt/winc-3d/releases/download/v0.1.3/winc-3d-0.1.3-windows-arm64.zip",
+        "sha256": "e9f3a8f4f6316464f59f3a53441ff83a05ac850fe9d8898cb8c4cf7c2ab4b062",
+        "size": 2590038
+      },
+      "linux-x64": {
+        "url": "https://github.com/Rehtt/winc-3d/releases/download/v0.1.3/winc-3d-0.1.3-linux-x64.zip",
+        "sha256": "f9089720117c39fa074e7f485af3e3df8a53ca415c3c04ff698e63285124c864",
+        "size": 3529271
+      },
+      "linux-arm64": {
+        "url": "https://github.com/Rehtt/winc-3d/releases/download/v0.1.3/winc-3d-0.1.3-linux-arm64.zip",
+        "sha256": "9c0e540cf83a48ab6832847267e788344217add1c680a30dab4907a5d03b8279",
+        "size": 3371915
+      },
+      "macos-x64": {
+        "url": "https://github.com/Rehtt/winc-3d/releases/download/v0.1.3/winc-3d-0.1.3-macos-x64.zip",
+        "sha256": "1d973a6669b9492d042d6955a52171ea8a42dcaff4a4db18b0fe212c26fc01f9",
+        "size": 2332165
+      },
+      "macos-arm64": {
+        "url": "https://github.com/Rehtt/winc-3d/releases/download/v0.1.3/winc-3d-0.1.3-macos-arm64.zip",
+        "sha256": "bc9a46a3b5a37a217f72b7caabd1765161607f8acf789da36461a1f5aaced5bf",
+        "size": 2158850
+      }
     }
   },
   "permissions": [
