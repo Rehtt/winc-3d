@@ -37,5 +37,5 @@ git push origin refs/tags/v0.1.0
 
 - 默认分支须允许本仓库 `GITHUB_TOKEN` 推送清单提交。`manifest` 作业从已发布的 ZIP 计算大小和 SHA-256，更新 `main.binaries`。这一提交是 Registry 固定的源码版本。
 - 在 Actions Secrets 配置 `WINC_REGISTRY_TOKEN`，使用能创建和写入个人 Fork、向公开仓库提交及编辑 PR 的 GitHub 用户令牌（例如带 `public_repo` 的经典 PAT）。首次登记时 `--yes` 会将该账号列为作者。
-- `registry` 作业使用 `wp publish plugins/winc-3d --yes --json` 执行校验、测试和登记，自动在 [官方索引](https://github.com/DEEIX-AI/winc-registry) 创建收录或更新 PR，附上构建与发布链接。查看 Actions 摘要中的 PR，跟进维护者审核。
+- `registry` 作业使用 `wp publish plugins/winc-3d --yes --json` 执行校验、测试和登记，自动在 [官方索引](https://github.com/DEEIX-AI/winc-registry) 创建收录或更新 PR。CI 将对应版本的 Release 正文原样写入 PR 的 `## Changes`，附上构建与发布链接。重跑作业会同步更新该段，人工审核说明请写在自动生成的区段外。查看 Actions 摘要中的 PR，跟进维护者审核。
 - 令牌缺失或登记失败时，在原工作流重跑失败的作业。已有 PR 会复用。可在本地从已推送的默认分支运行 `wp publish plugins/winc-3d --dry-run` 预览登记，或用 `--status` 查看审核进度。

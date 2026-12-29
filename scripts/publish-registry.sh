@@ -54,16 +54,29 @@ else
   url=$(jq -er .pullRequest <<< "$proposal")
 fi
 
-# 官方要求代码插件附上构建记录。重试时保留 PR 中已有的审核说明。
+# 只替换 CI 管理的段落，保留 wp 生成的审核信息和人工补充的说明。
+notes=$(gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json body --jq '.body // empty')
+if [[ ! "$notes" =~ [^[:space:]] ]]; then
+  echo "::error::发布说明为空，请检查 $GITHUB_REF_NAME 的 Release 正文。"
+  exit 1
+fi
 run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+start='<!-- winc-3d:release:start -->'
+end='<!-- winc-3d:release:end -->'
+section=$(
+  printf '%s\n## Changes\n\n%s\n\n' "$start" "$notes"
+  echo 'The bundled process runs with `--winc` for local previews. It requires a wgpu-compatible driver and GTK 3 on Linux.'
+  printf '\n[GitHub Actions build](%s) · [Release](%s/%s/releases/tag/%s)\n%s' \
+    "$run_url" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_REF_NAME" "$end"
+)
 endpoint="repos/$registry/pulls/${url##*/}"
 body=$(gh api "$endpoint" --jq .body)
-if [[ "$body" != *"$run_url"* ]]; then
-  {
-    printf '%s\n\n' "$body"
-    echo 'The bundled process runs with `--winc` for local previews. It requires a wgpu-compatible driver and GTK 3 on Linux.'
-    printf '\n[GitHub Actions build](%s) · [Release](%s/%s/releases/tag/%s)\n' \
-      "$run_url" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_REF_NAME"
-  } | gh api --method PATCH "$endpoint" -F body=@- --silent
+if [[ "$body" == *"$start"*"$end"* ]]; then
+  updated="${body%%"$start"*}$section${body#*"$end"}"
+else
+  updated="$body"$'\n\n'"$section"
+fi
+if [[ "$updated" != "$body" ]]; then
+  printf '%s' "$updated" | gh api --method PATCH "$endpoint" -F body=@- --silent
 fi
 echo "Winc Registry PR: $url" | tee -a "$GITHUB_STEP_SUMMARY"
